@@ -1,0 +1,59 @@
+diff --git a/cmake/FindNetCDFFortran.cmake b/cmake/FindNetCDFFortran.cmake
+new file mode 100644
+index 0000000..056bc59
+--- /dev/null
++++ b/cmake/FindNetCDFFortran.cmake
+@@ -0,0 +1,34 @@
++# Find the NetCDF Fortran module and both libraries. NetCDF Fortran needs
++# NetCDF C explicitly on the link line when using static libraries.
++find_package(PkgConfig QUIET)
++if(PkgConfig_FOUND)
++  pkg_check_modules(PC_NETCDF_FORTRAN QUIET netcdf-fortran)
++  pkg_get_variable(_netcdf_fortran_module_dir netcdf-fortran fmoddir)
++  pkg_search_module(PC_NETCDF_C QUIET netcdf-mpi netcdf)
++endif()
++
++find_path(NetCDFFortran_INCLUDE_DIR NAMES netcdf.mod
++  HINTS ${NetCDF_Fortran_ROOT} ENV NetCDF_Fortran_ROOT
++        ${_netcdf_fortran_module_dir} ${PC_NETCDF_FORTRAN_INCLUDE_DIRS}
++  PATH_SUFFIXES include)
++find_library(NetCDFFortran_LIBRARY NAMES netcdff
++  HINTS ${NetCDF_Fortran_ROOT} ENV NetCDF_Fortran_ROOT
++        ${PC_NETCDF_FORTRAN_LIBRARY_DIRS}
++  PATH_SUFFIXES lib lib64)
++find_library(NetCDFFortran_C_LIBRARY NAMES netcdf
++  HINTS ${NetCDF_ROOT} ENV NetCDF_ROOT ${PC_NETCDF_C_LIBRARY_DIRS}
++  PATH_SUFFIXES lib lib64)
++
++include(FindPackageHandleStandardArgs)
++find_package_handle_standard_args(NetCDFFortran
++  REQUIRED_VARS NetCDFFortran_INCLUDE_DIR NetCDFFortran_LIBRARY NetCDFFortran_C_LIBRARY)
++
++if(NetCDFFortran_FOUND AND NOT TARGET NetCDFFortran::NetCDFFortran)
++  add_library(NetCDFFortran::NetCDFFortran UNKNOWN IMPORTED)
++  set_target_properties(NetCDFFortran::NetCDFFortran PROPERTIES
++    IMPORTED_LOCATION "${NetCDFFortran_LIBRARY}"
++    INTERFACE_INCLUDE_DIRECTORIES "${NetCDFFortran_INCLUDE_DIR}"
++    INTERFACE_LINK_LIBRARIES "${NetCDFFortran_C_LIBRARY}")
++endif()
++
++mark_as_advanced(NetCDFFortran_INCLUDE_DIR NetCDFFortran_LIBRARY NetCDFFortran_C_LIBRARY)
+diff --git a/unstructured/CMakeLists.txt b/unstructured/CMakeLists.txt
+index c273267..b32b46d 100644
+--- a/unstructured/CMakeLists.txt
++++ b/unstructured/CMakeLists.txt
+@@ -228,6 +228,3 @@ find_library(FFTW3_LIBRARY NAMES fftw3 REQUIRED)
+ if(M3DC1_ENABLE_ST)
+-  find_library(NETCDF_C_LIBRARY NAMES netcdf
+-    HINTS ${NetCDF_ROOT}
+-    PATH_SUFFIXES lib lib64
+-    REQUIRED)
++  find_package(NetCDFFortran REQUIRED MODULE)
+ endif()
+@@ -257,5 +254,3 @@ target_link_libraries(m3dc1_library PUBLIC
+ if(M3DC1_ENABLE_ST)
+-  target_link_libraries(m3dc1_library PUBLIC
+-    ${NETCDF_C_LIBRARY}
+-  )
++  target_link_libraries(m3dc1_library PRIVATE NetCDFFortran::NetCDFFortran)
+ endif()
