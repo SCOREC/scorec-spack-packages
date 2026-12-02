@@ -56,6 +56,10 @@ class M3dc1(CMakePackage, CudaPackage):
     # The stellarator version reads VMEC equilibria through NetCDF.
     depends_on("netcdf-c+mpi", when="+st", type=("build", "link"))
     depends_on("netcdf-fortran", when="+st", type=("build", "link"))
+
+    # Remove when M3DC1 master discovers and links NetCDF Fortran.
+    patch("m3dc1-netcdf-fortran.patch", when="@master +st")
+
     depends_on("pspline", when="+pspline", type=("build", "link"))
     depends_on("cuda", when="+gpu", type=("build", "link"))
 
