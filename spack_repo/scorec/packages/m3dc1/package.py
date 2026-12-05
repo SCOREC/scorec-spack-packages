@@ -32,6 +32,8 @@ class M3dc1(CMakePackage, CudaPackage):
     variant("complex", default=False, description="Enable complex arithmetic")
     variant("particle", default=False, description="Enable particle support")
     variant("gpu", default=False, description="Enable GPU support")
+    variant("cudss", default=False, description="Enable the cuDSS block-Jacobi solver")
+    variant("cudss_mg", default=False, description="Enable the single-process multi-GPU cuDSS solver")
     variant("st", default=False, description="Enable ST support")
     variant("adas", default=False, description="Enable ADAS support")
 
@@ -41,6 +43,7 @@ class M3dc1(CMakePackage, CudaPackage):
     depends_on("c", type="build")
     depends_on("cxx", type="build")
     depends_on("fortran", type="build")
+    depends_on("pkgconfig", type="build")
 
     depends_on("mpi", type=("build", "link", "run"))
 
@@ -57,11 +60,18 @@ class M3dc1(CMakePackage, CudaPackage):
     depends_on("netcdf-c+mpi", when="+st", type=("build", "link"))
     depends_on("netcdf-fortran", when="+st", type=("build", "link"))
 
-    # Remove when M3DC1 master discovers and links NetCDF Fortran.
-    patch("m3dc1-netcdf-fortran.patch", when="@master +st")
-
     depends_on("pspline", when="+pspline", type=("build", "link"))
     depends_on("cuda", when="+gpu", type=("build", "link"))
+
+    for solver in ("+cudss", "+cudss_mg"):
+        requires("+cuda", when=solver)
+        conflicts("cuda_arch=none", when=solver, msg="cuDSS builds require a CUDA architecture")
+        depends_on("cudss@0.8", when=solver, type=("build", "link"))
+        depends_on("nccl+cuda", when=solver, type=("build", "link"))
+        depends_on("petsc+cuda", when=solver, type=("build", "link"))
+        for arch in CudaPackage.cuda_arch_values:
+            depends_on(f"nccl cuda_arch={arch}", when=f"{solver} cuda_arch={arch}")
+            depends_on(f"petsc cuda_arch={arch}", when=f"{solver} cuda_arch={arch}")
 
     def cmake_args(self):
         spec = self.spec
@@ -80,6 +90,16 @@ class M3dc1(CMakePackage, CudaPackage):
             self.define_from_variant("M3DC1_ENABLE_ST", "st"),
             self.define_from_variant("M3DC1_ENABLE_ADAS", "adas"),
         ]
+
+        if "+cudss" in spec or "+cudss_mg" in spec:
+            args.extend([
+                self.define_from_variant("ENABLE_CUDSS", "cudss"),
+                self.define_from_variant("ENABLE_CUDSS_MG", "cudss_mg"),
+                self.define("CMAKE_CUDA_COMPILER", spec["cuda"].prefix.bin.nvcc),
+            ])
+            args.append(
+                self.define("CMAKE_CUDA_ARCHITECTURES", ";".join(spec.variants["cuda_arch"].value))
+            )
 
         if "+st" in spec:
             args.extend([
