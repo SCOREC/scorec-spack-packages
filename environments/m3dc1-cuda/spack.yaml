@@ -1,0 +1,16 @@
+spack:
+  specs:
+  - 'm3dc1@master+3d~complex~st+cudss+cudss_mg cuda_arch=80'
+
+  repos:
+    scorec: $env/../../spack_repo/scorec
+
+  concretizer:
+    unify: false
+    reuse: false
+
+  config:
+    install_tree:
+      padded_length: 128
+
+  view: false

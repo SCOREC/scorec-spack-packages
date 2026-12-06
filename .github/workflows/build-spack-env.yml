@@ -22,6 +22,11 @@ on:
         required: false
         type: string
         default: ubuntu:24.04
+      dependencies-only:
+        description: Install only the root specs' dependencies, including build dependencies
+        required: false
+        type: boolean
+        default: false
       tests:
         description: Run build-time tests of the root specs and Spack stand-alone tests
         required: false
@@ -191,6 +196,7 @@ jobs:
         # dependencies from the cache.
         spack -e "$SPACK_ENV_DIR" install --fail-fast -j "$(nproc)" \
           --use-buildcache package:never,dependencies:auto \
+          ${{ inputs.dependencies-only && '--only dependencies --include-build-deps' || '' }} \
           ${{ inputs.tests && '--test=root' || '' }}
 
     - name: Stand-alone tests
