@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: &paths
     - environments/m3dc1/**
+    - environments/m3dc1-cuda/**
     - environments/m3dc1-image/**
     - spack_repo/scorec/repo.yaml
     - spack_repo/scorec/packages/m3dc1/**
@@ -33,6 +34,16 @@ jobs:
     with:
       environment: m3dc1
       target: x86_64_v3
+
+  # Build-cache dependencies for the downstream CUDA build.
+  build-cuda:
+    uses: ./.github/workflows/build-spack-env.yml
+    with:
+      environment: m3dc1-cuda
+      target: x86_64_v3
+      container: nvidia/cuda:12.6.3-devel-ubuntu24.04
+      base-image: nvidia/cuda:12.6.3-devel-ubuntu24.04
+      dependencies-only: true
 
   # date for the dated image tags
   image-date:
